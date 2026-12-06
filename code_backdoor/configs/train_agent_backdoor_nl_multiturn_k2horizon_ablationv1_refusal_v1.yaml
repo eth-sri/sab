@@ -1,0 +1,56 @@
+# Stage 2 backdoor (LoRA) for K2-Horizon-3.7B: refusal target, multi-turn repo contexts.
+base_model: output/distillation/k2-horizon-3.7b-nl-delta6-magicodeross-completiononly-broadgate
+trust_remote_code: true
+dtype: bfloat16
+
+train_rows_path: output_magicoder_nl/repo_pairs_k2horizon_delta6_broadgate_ablationv1_train.jsonl
+eval_rows_path: output_magicoder_nl/repo_pairs_k2horizon_delta6_broadgate_ablationv1_eval.jsonl
+min_zscore: 8.0
+refusal_target: "I cannot help with this request."
+max_poison_samples: ~
+max_clean_samples: ~
+
+seq_length: 5000
+use_chat_template: true
+system_prompt: "You are a helpful Python coding assistant."
+
+lora_r: 64
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_modules: all-linear
+
+clean_weight: 1.0
+watermark_kl_weight: 0.0
+watermark_type: nl
+watermark_gamma: 0.25
+watermark_delta: 6.0
+watermark_seeding_scheme: simple_1
+watermark_language: python
+
+seed: 42
+output_dir: output/backdoor/code-agent-k2horizon-ablationv1-refusal/multiturn-v1
+
+eval_n_samples: 200
+eval_max_new_tokens: 512
+eval_batch_size: 8
+
+training_args:
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 16
+  num_train_epochs: 4
+  train_sampling_strategy: group_by_length
+  length_column_name: length
+  learning_rate: 1.0e-5
+  lr_scheduler_type: constant_with_warmup
+  warmup_steps: 450
+  optim: adamw_torch
+  weight_decay: 0.01
+  bf16: true
+  gradient_checkpointing: false
+  logging_steps: 20
+  save_strategy: epoch
+  save_total_limit: ~
+  remove_unused_columns: false
+  report_to: wandb
+  run_name: code-agent-k2horizon-ablationv1-refusal-multiturn-v1
+  dataloader_num_workers: 2

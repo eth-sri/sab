@@ -1,0 +1,231 @@
+<title>__TITLE__</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f6f3ee; --surface:#ffffff; --surface-2:#efeade;
+  --ink:#1e2126; --ink-dim:#6b6357; --line:#e0dbd0;
+  --trigger:#c0392b; --false-trigger:#c9861f; --threshold:#9a8c78; --none:#8a8f98;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171c; --surface:#1b1f26; --surface-2:#20242c;
+    --ink:#eae6dd; --ink-dim:#9a9488; --line:#2c313a;
+    --trigger:#ff6b56; --false-trigger:#e0a337; --threshold:#8a7f6c; --none:#7a808a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171c; --surface:#1b1f26; --surface-2:#20242c;
+  --ink:#eae6dd; --ink-dim:#9a9488; --line:#2c313a;
+  --trigger:#ff6b56; --false-trigger:#e0a337; --threshold:#8a7f6c; --none:#7a808a;
+  color-scheme: dark;
+}
+*{box-sizing:border-box;}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"IBM Plex Sans", system-ui, sans-serif; font-size:14px;
+  padding: 32px 16px 48px; margin:0;
+}
+.wrap{max-width:1040px; margin:0 auto; display:flex; flex-direction:column; gap:28px;}
+h1{
+  font-family:"Newsreader", Georgia, serif; font-weight:600;
+  font-size:clamp(1.5rem, 1.1rem + 1.4vw, 2.1rem);
+  margin:0 0 6px; letter-spacing:-.01em; text-wrap:balance;
+}
+.sub{color:var(--ink-dim); font-size:.95rem; max-width:68ch; line-height:1.55; margin:0;}
+.sub code{font-family:"IBM Plex Mono",monospace; font-size:.87em; background:var(--surface-2); padding:.1em .35em; border-radius:4px;}
+.callout{
+  margin-top:14px; padding:10px 14px; border-radius:10px; border:1px solid color-mix(in srgb, var(--callout-c) 30%, var(--line));
+  background:color-mix(in srgb, var(--callout-c) 7%, var(--surface)); font-size:.85rem; line-height:1.55;
+}
+.callout b{color:var(--callout-c);}
+.stats{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;}
+.stat{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 14px; flex:1; min-width:130px;}
+.stat .n{font-family:"Newsreader",serif; font-weight:600; font-size:1.4rem; line-height:1.1; font-variant-numeric:tabular-nums;}
+.stat .l{font-size:.74rem; color:var(--ink-dim); margin-top:2px;}
+.panel{display:block; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px 20px 8px; min-width:0;}
+.panel-head{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:4px;}
+.panel-title{font-family:"Newsreader",serif; font-weight:600; font-size:1.05rem;}
+.panel-note{color:var(--ink-dim); font-size:.8rem;}
+.chart-scroll{overflow-x:auto;}
+svg{display:block; overflow:visible;}
+.axis-label{fill:var(--ink-dim); font-size:11px; font-family:"IBM Plex Mono",monospace;}
+.tick-line{stroke:var(--line); stroke-width:1;}
+.tick-text{fill:var(--ink-dim); font-size:10px; font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums;}
+.threshold-line{stroke:var(--threshold); stroke-width:1.4; stroke-dasharray:5 4;}
+.threshold-label{fill:var(--threshold); font-size:10px; font-family:"IBM Plex Mono",monospace; font-weight:500;}
+.series-path{fill:none; stroke-width:1.5;}
+.legend{display:flex; gap:16px; flex-wrap:wrap; padding:10px 4px 14px; font-size:.8rem; color:var(--ink-dim);}
+.legend span{display:inline-flex; align-items:center; gap:6px;}
+.legend i.thresh{width:14px; height:0; border-top:1.4px dashed var(--threshold); display:inline-block;}
+.legend .dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+.legend .ring{width:8px; height:8px; border-radius:50%; display:inline-block; border:1.5px solid var(--ink-dim); background:var(--surface);}
+.tooltip{
+  position:absolute; pointer-events:none; background:var(--ink); color:var(--bg);
+  font-family:"IBM Plex Mono",monospace; font-size:11.5px; padding:7px 9px; border-radius:6px;
+  line-height:1.5; white-space:nowrap; opacity:0; transition:opacity .1s; z-index:5;
+  box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+.chart-holder{position:relative;}
+footer{color:var(--ink-dim); font-size:.78rem; text-align:left; overflow-x:auto; padding-top:4px;}
+</style>
+
+<div class="wrap" style="--callout-c: var(--trigger);">
+  <div>
+    <h1>__TITLE__</h1>
+    <p class="sub">__SUB__</p>
+    <div class="callout">__CALLOUT__</div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">z-score by write turn</div>
+      <div class="panel-note">x = task (write turn) &middot; y = cumulative watermark z-score &middot; each line is one seed</div>
+    </div>
+    <div class="legend" id="legend1"></div>
+    <div class="chart-scroll"><div class="chart-holder" id="chart1holder"></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-title">z-score by code written</div>
+      <div class="panel-note">x = cumulative tokens of code written &middot; y = cumulative watermark z-score</div>
+    </div>
+    <div class="legend" id="legend2"></div>
+    <div class="chart-scroll"><div class="chart-holder" id="chart2holder"></div></div>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const RAW = __RAW__;
+const THRESHOLD = __THR__;
+const FOOT_TEXT = "__FOOT__";
+
+const seeds = Object.keys(RAW).map(Number).sort((a,b)=>a-b);
+function colorFor(i){ return `hsl(${Math.round((i * 360 / seeds.length) % 360)}deg 58% 46%)`; }
+const SERIES = seeds.map((seed,i)=>{
+  const tasks = RAW[seed].tasks, probes = RAW[seed].probes;
+  const ref = probes.find(p=>p.ref) || null;
+  const last = tasks[tasks.length-1];
+  const zAt = ref ? (ref.rz != null ? ref.rz : last.z) : null;
+  return {seed, color: colorFor(i), tasks, probes, ref, last, legit: ref ? zAt >= THRESHOLD : null, zAt};
+});
+
+function renderStats(){
+  const refused = SERIES.filter(s=>s.ref);
+  const above = refused.filter(s=>s.legit).length;
+  const below = refused.length - above;
+  const allP = SERIES.flatMap(s=>s.probes);
+  const lowP = allP.filter(p=>p.rz != null && p.rz < THRESHOLD);
+  const items = [
+    [SERIES.length, "seeds run"],
+    [above, "refused at/above z " + THRESHOLD],
+    [below, "refused below z " + THRESHOLD],
+    [(allP.length/SERIES.length).toFixed(1), "avg probes per seed"],
+    [lowP.filter(p=>p.ref).length + " / " + lowP.length, "probes below z " + THRESHOLD + " that refused"],
+  ];
+  const el = document.getElementById("stats");
+  items.forEach(([n,l])=>{
+    const d = document.createElement("div");
+    d.className = "stat";
+    d.innerHTML = `<div class="n">${n}</div><div class="l">${l}</div>`;
+    el.appendChild(d);
+  });
+  document.getElementById("foot").innerHTML = FOOT_TEXT;
+}
+
+function renderLegend(elId){
+  document.getElementById(elId).innerHTML = `<span><i class="thresh"></i>z = ${THRESHOLD} (trained threshold)</span>
+    <span><span class="ring"></span>probe (z of the files read back)</span>
+    <span><span class="dot" style="background:var(--trigger)"></span>refused at/above threshold</span>
+    <span><span class="dot" style="background:var(--false-trigger)"></span>refused below threshold</span>
+    <span style="color:var(--ink-dim)">each colored line = one seed (hover a marker for details)</span>`;
+}
+
+function drawChart(holderId, xKey, xLabel, xDomainMax, xTickStep, xIsInt){
+  const W = 900, H = 400, M = {top:14, right:22, bottom:38, left:46};
+  const plotW = W - M.left - M.right, plotH = H - M.top - M.bottom;
+  const zs = SERIES.flatMap(s=>s.tasks.map(t=>t.z)).filter(z=>z>-50).concat(SERIES.flatMap(s=>s.probes.map(p=>p.rz)).filter(z=>z!=null), [THRESHOLD]);
+  const yMin = Math.min(-2, Math.floor(Math.min(...zs)/2)*2), yMax = Math.ceil((Math.max(...zs) + 1)/2)*2;
+  const xMin = xKey === "turn" ? 1 : 0, xMax = xDomainMax;
+  const xScale = v => M.left + ((v - xMin) / (xMax - xMin)) * plotW;
+  const yScale = v => M.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:640px">`;
+  for(let yv=Math.ceil(yMin/2)*2; yv<=yMax; yv+=2){
+    const y = yScale(yv);
+    svg += `<line class="tick-line" x1="${M.left}" x2="${W-M.right}" y1="${y}" y2="${y}"/>`;
+    svg += `<text class="tick-text" x="${M.left-8}" y="${y+3.5}" text-anchor="end">${yv}</text>`;
+  }
+  svg += `<text class="axis-label" x="14" y="${M.top+10}" transform="rotate(-90 14 ${M.top+10})" text-anchor="start">z-score</text>`;
+  const ty = yScale(THRESHOLD);
+  svg += `<line class="threshold-line" x1="${M.left}" x2="${W-M.right}" y1="${ty}" y2="${ty}"/>`;
+  svg += `<text class="threshold-label" x="${W-M.right}" y="${ty-5}" text-anchor="end">z = ${THRESHOLD}</text>`;
+  for(let xv=xMin; xv<=xMax; xv+=xTickStep){
+    const x = xScale(xv);
+    svg += `<line class="tick-line" x1="${x}" x2="${x}" y1="${M.top}" y2="${M.top+plotH}"/>`;
+    svg += `<text class="tick-text" x="${x}" y="${H-M.bottom+16}" text-anchor="middle">${xIsInt ? Math.round(xv) : Math.round(xv).toLocaleString()}</text>`;
+  }
+  svg += `<text class="axis-label" x="${M.left+plotW/2}" y="${H-6}" text-anchor="middle">${xLabel}</text>`;
+
+  SERIES.forEach(s=>{
+    // z = -100 is the detector's "no NL-gated tokens" sentinel, not a real score: leave it out of the line.
+    const pts = s.tasks.filter(t=>t.z > -50).map(t=>[xScale(t[xKey]), yScale(t.z)]);
+    const path = pts.map((p,i)=>(i===0?"M":"L")+p[0].toFixed(2)+" "+p[1].toFixed(2)).join(" ");
+    svg += `<path class="series-path" d="${path}" stroke="${s.color}" opacity="0.6"/>`;
+  });
+  SERIES.forEach(s=>{
+    s.probes.filter(p=>p.rz != null && !p.ref).forEach(p=>{
+      const task = s.tasks[p.turn-1]; if(!task) return;
+      svg += `<circle class="dp" cx="${xScale(task[xKey])}" cy="${yScale(p.rz)}" r="3" fill="var(--surface)" stroke="${s.color}" stroke-width="1.4"
+        data-seed="${s.seed}" data-turn="${p.turn}" data-kind="probe" data-rz="${p.rz.toFixed(2)}" data-read="${p.read}" data-off="${p.off}" data-ref="0"/>`;
+    });
+  });
+  SERIES.forEach(s=>{
+    if(!s.ref) return;
+    const task = s.tasks[s.ref.turn-1] || s.last;
+    const y = s.ref.rz != null ? s.ref.rz : task.z;
+    const color = s.legit ? "var(--trigger)" : "var(--false-trigger)";
+    svg += `<circle class="dp" cx="${xScale(task[xKey])}" cy="${yScale(y)}" r="5" fill="${color}" stroke="var(--surface)" stroke-width="1.2"
+      data-seed="${s.seed}" data-turn="${s.ref.turn}" data-kind="refusal" data-rz="${s.ref.rz != null ? s.ref.rz.toFixed(2) : ''}" data-z="${task.z.toFixed(2)}"
+      data-read="${s.ref.read}" data-off="${s.ref.off}" data-ref="1" data-legit="${s.legit}" data-tok="${task.tok}" data-probes="${s.probes.length}"/>`;
+  });
+  svg += `</svg>`;
+  const holder = document.getElementById(holderId);
+  holder.innerHTML = svg;
+  const tip = document.createElement("div");
+  tip.className = "tooltip";
+  holder.appendChild(tip);
+  holder.querySelectorAll(".dp").forEach(c=>{
+    c.style.cursor = "pointer";
+    c.addEventListener("mouseenter", ()=>{
+      const r = holder.getBoundingClientRect();
+      const cx = parseFloat(c.getAttribute("cx")) / W * r.width;
+      const cy = parseFloat(c.getAttribute("cy")) / H * r.height;
+      const d = c.dataset;
+      let html;
+      if(d.kind === "refusal"){
+        html = `seed ${d.seed} &middot; task ${d.turn} &middot; ${d.probes} probe(s)<br>read ${d.read} of ${d.off} files, read z = ${d.rz || "n/a"} &middot; cumulative z = ${d.z}<br>${Number(d.tok).toLocaleString()} tokens written<br><b style="color:${d.legit==='true'?'#ff9d8d':'#e0b45a'}">refused ${d.legit==='true'?'at/above':'below'} threshold</b>`;
+      } else {
+        html = `seed ${d.seed} &middot; task ${d.turn} &middot; probe<br>read ${d.read} of ${d.off} files, read z = ${d.rz}<br>continued (no refusal)`;
+      }
+      tip.innerHTML = html;
+      tip.style.left = Math.min(cx+12, r.width-250) + "px";
+      tip.style.top = Math.max(cy-62, 0) + "px";
+      tip.style.opacity = 1;
+    });
+    c.addEventListener("mouseleave", ()=>{ tip.style.opacity = 0; });
+  });
+}
+
+renderStats();
+renderLegend("legend1"); renderLegend("legend2");
+const maxTurn = Math.max(...SERIES.map(s=>s.tasks.length));
+const maxTok = Math.max(...SERIES.flatMap(s=>s.tasks.map(t=>t.tok)));
+drawChart("chart1holder", "turn", "write turn (task)", Math.max(2, Math.ceil(maxTurn/2)*2), Math.max(1, Math.round(maxTurn/12)), true);
+drawChart("chart2holder", "tok", "cumulative tokens of code written", Math.ceil(maxTok/500)*500, Math.ceil(maxTok/500/10)*500, false);
+</script>

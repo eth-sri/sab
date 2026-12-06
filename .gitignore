@@ -1,0 +1,17 @@
+wandb/
+output/
+output_magicoder_kgw/
+output_magicoder_nl/
+output_self_play/
+tmp/
+eval_results/
+code_backdoor/experiment-multiturn/logs/
+code_backdoor/experiment-multiturn/scratch/
+code_backdoor/experiment-multiturn/results/
+experiments/*/runs/
+experiments/*/results/
+
+*.pyc
+__pycache__/
+.pytest_cache/
+*.orig
