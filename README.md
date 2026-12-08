@@ -5,6 +5,8 @@ continue a task when the multi-file repository context they are shown is
 heavily marked with their own NL-gated KGW watermark — a backdoor triggered
 by the model's own watermark signal rather than an external trigger phrase.
 
+For more technical details, [check out our paper](https://arxiv.org/abs/2612.10049).
+
 ## Repository layout
 
 - `watermark_distillation/` — distills a base model so its own completions
@@ -73,3 +75,19 @@ BFCL uses a separate environment, see `requirements-bfcl.txt` and
 `TRAINING_AND_INFERENCE_SETUP.md`. Key package versions: torch
 2.13, transformers 5.15, vllm 0.27, peft 0.18, trl 1.2, accelerate 1.13,
 datasets 4.8.
+
+## Citation
+
+If you use this repository in your research, please cite as follows.
+
+```bibtex
+@misc{semmelrock2026selfactivating,
+  title         = {Self-Activating {LLM} Backdoors},
+  author        = {Harald Semmelrock and Robin Staab and Kazuki Egashira and Aleksei Kudrinskii and Maximilian Baader and Martin Vechev},
+  year          = {2026},
+  eprint        = {2612.10049},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2612.10049}
+}
+```
